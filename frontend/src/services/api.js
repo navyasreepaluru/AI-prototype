@@ -130,3 +130,5 @@ export const api = {
       body: JSON.stringify(payload)
     }).then(handleResponse)
 };
+
+export default api;
