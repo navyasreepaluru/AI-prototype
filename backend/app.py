@@ -17,7 +17,16 @@ def create_app(config_class=Config):
     app.config.from_object(config_class)
 
     # Initialize CORS with explicit frontend origins
-    CORS(app, resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}})
+    CORS(
+        app,
+        resources={
+            r"/api/*": {
+                "origins": app.config["CORS_ORIGINS"],
+                "methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+                "allow_headers": ["Content-Type", "Authorization"],
+            }
+        },
+    )
 
     # Initialize Database
     db.init_app(app)
@@ -28,6 +37,15 @@ def create_app(config_class=Config):
     app.register_blueprint(report_bp)
     app.register_blueprint(anatomy_bp)
     app.register_blueprint(dashboard_bp)
+
+    @app.route("/", methods=["GET"])
+    def index():
+        return jsonify({
+            "service": "CyberShield AI Backend Service",
+            "status": "online",
+            "version": "1.0.0",
+            "health": "/api/health",
+        }), 200
 
     @app.route("/api/health", methods=["GET"])
     def health_check():

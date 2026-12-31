@@ -5,27 +5,30 @@ BASE_DIR = Path(__file__).resolve().parent
 
 class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "cybershield-kalam-innovista-2026-secure-key")
-    SQLALCHEMY_DATABASE_URI = os.getenv(
-        "DATABASE_URL", 
-        f"sqlite:///{BASE_DIR / 'cybershield.db'}"
-    )
+    _db_url = os.getenv("DATABASE_URL", "")
+    if _db_url.startswith("postgres://"):
+        _db_url = _db_url.replace("postgres://", "postgresql://", 1)
+    SQLALCHEMY_DATABASE_URI = _db_url or f"sqlite:///{BASE_DIR / 'cybershield.db'}"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     
     # CORS Origin configuration
-    # In production, set CORS_ORIGINS env var to a comma-separated list of allowed origins,
-    # or leave unset to allow all origins (suitable for open hackathon demo deployments).
+    # Allows the live Vercel frontend and local dev servers by default.
+    # Override anytime via comma-separated CORS_ORIGINS environment variable.
+    _default_cors_origins = [
+        "https://frontend-lilac-kappa-98.vercel.app",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5174",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ]
     _cors_env = os.getenv("CORS_ORIGINS", "")
     if _cors_env:
-        CORS_ORIGINS = [o.strip() for o in _cors_env.split(",") if o.strip()]
-    elif os.getenv("FLASK_ENV") == "production":
-        CORS_ORIGINS = "*"  # Allow any deployed frontend in production demo
+        _parsed = [o.strip().rstrip("/") for o in _cors_env.split(",") if o.strip()]
+        CORS_ORIGINS = "*" if _parsed == ["*"] else _parsed
     else:
-        CORS_ORIGINS = [
-            "http://localhost:5173",
-            "http://127.0.0.1:5173",
-            "http://localhost:3000",
-            "http://127.0.0.1:3000",
-        ]
+        CORS_ORIGINS = _default_cors_origins
     
     # Security limits
     MAX_CONTENT_LENGTH = 2 * 1024 * 1024  # 2MB max request payload

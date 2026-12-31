@@ -1,9 +1,10 @@
 services:
   - type: web
-    name: cybershield-backend
+    name: cybershield-ai-api
     env: python
     region: oregon
     plan: free
+    healthCheckPath: /api/health
     buildCommand: "pip install -r backend/requirements.txt && python backend/ml/train_models.py && python backend/seed_data.py"
     startCommand: "gunicorn backend.wsgi:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120"
     envVars:
@@ -13,3 +14,5 @@ services:
         generateValue: true
       - key: PYTHON_VERSION
         value: 3.11.9
+      - key: CORS_ORIGINS
+        value: https://frontend-lilac-kappa-98.vercel.app

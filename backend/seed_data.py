@@ -112,58 +112,61 @@ def seed_database():
                 )
                 db.session.add(cr)
 
-        # 4. Seed Representative Scans across Past 7 Days
-        print("Seeding Realistic Baseline Scans...")
-        sample_scans_data = [
-            # High / Critical Threats
-            ("url", "http://paypal-security-verification-alert.xyz/auth/login", 5),
-            ("url", "http://185.220.101.4:8080/secure/sbi-netbanking/login.php", 4),
-            ("url", "https://sbi-kyc-mandatory-update.buzz/pan-card-link", 3),
-            ("message", "URGENT: Your SBI Bank account is suspended today! Share your OTP 48291 to verify and unblock immediately.", 2),
-            ("message", "Dear Customer, Your electricity connection will be disconnected tonight at 9:30 PM due to unpaid bill. Immediately pay on this link.", 1),
-            ("message", "Congratulations! You have won Rs 25,00,000 cash in KBC Jio Lucky Draw! Call manager Ramesh at 9876543210 to claim.", 0),
+        # 4. Seed Representative Scans across Past 7 Days (idempotent)
+        if Scan.query.count() == 0:
+            print("Seeding Realistic Baseline Scans...")
+            sample_scans_data = [
+                # High / Critical Threats
+                ("url", "http://paypal-security-verification-alert.xyz/auth/login", 5),
+                ("url", "http://185.220.101.4:8080/secure/sbi-netbanking/login.php", 4),
+                ("url", "https://sbi-kyc-mandatory-update.buzz/pan-card-link", 3),
+                ("message", "URGENT: Your SBI Bank account is suspended today! Share your OTP 48291 to verify and unblock immediately.", 2),
+                ("message", "Dear Customer, Your electricity connection will be disconnected tonight at 9:30 PM due to unpaid bill. Immediately pay on this link.", 1),
+                ("message", "Congratulations! You have won Rs 25,00,000 cash in KBC Jio Lucky Draw! Call manager Ramesh at 9876543210 to claim.", 0),
 
-            # Medium / Inconclusive Threats
-            ("url", "https://bit.ly/3xFakeSuspiciousScamLink123", 4),
-            ("url", "https://portal-update-auth-gateway.org/verify", 2),
-            ("message", "Your package from overseas is held at customs. Please verify your address at link.", 1),
+                # Medium / Inconclusive Threats
+                ("url", "https://bit.ly/3xFakeSuspiciousScamLink123", 4),
+                ("url", "https://portal-update-auth-gateway.org/verify", 2),
+                ("message", "Your package from overseas is held at customs. Please verify your address at link.", 1),
 
-            # Low / Safe Scans
-            ("url", "https://www.google.com", 6),
-            ("url", "https://www.github.com/explore", 5),
-            ("url", "https://en.wikipedia.org/wiki/Computer_security", 3),
-            ("url", "https://www.coursera.org/learn/cyber-security", 2),
-            ("url", "https://stackoverflow.com/questions", 1),
-            ("message", "Your Swiggy order from Biryani House is out for delivery. Delivery partner is Rahul.", 3),
-            ("message", "Meeting reminder: CyberShield Project Standup starts in 15 minutes on Google Meet.", 0),
-        ]
+                # Low / Safe Scans
+                ("url", "https://www.google.com", 6),
+                ("url", "https://www.github.com/explore", 5),
+                ("url", "https://en.wikipedia.org/wiki/Computer_security", 3),
+                ("url", "https://www.coursera.org/learn/cyber-security", 2),
+                ("url", "https://stackoverflow.com/questions", 1),
+                ("message", "Your Swiggy order from Biryani House is out for delivery. Delivery partner is Rahul.", 3),
+                ("message", "Meeting reminder: CyberShield Project Standup starts in 15 minutes on Google Meet.", 0),
+            ]
 
-        now = datetime.now(timezone.utc)
-        for item_type, content, days_ago in sample_scans_data:
-            if item_type == "url":
-                res = analyze_url_threat(content)
-            else:
-                res = analyze_message_threat(content)
+            now = datetime.now(timezone.utc)
+            for item_type, content, days_ago in sample_scans_data:
+                if item_type == "url":
+                    res = analyze_url_threat(content)
+                else:
+                    res = analyze_message_threat(content)
 
-            scan_record = Scan(
-                scan_type=item_type,
-                input_preview=res["input_preview"],
-                canonical_hash=res["canonical_hash"],
-                dna_fingerprint=res.get("dna_fingerprint"),
-                risk_score=res["risk_score"],
-                risk_category=res["risk_category"],
-                detection_method=res["detection_method"],
-                model_version=res["model_version"],
-                model_probability=res["model_probability"],
-                heuristic_score=res["heuristic_score"],
-                retained=True,
-                created_at=now - timedelta(days=days_ago, hours=2, minutes=15)
-            )
-            scan_record.findings = res["findings"]
-            scan_record.explainability = res["explainability"]
-            scan_record.recommendations = res["recommendations"]
-            scan_record.scan_metadata = res.get("metadata", {})
-            db.session.add(scan_record)
+                scan_record = Scan(
+                    scan_type=item_type,
+                    input_preview=res["input_preview"],
+                    canonical_hash=res["canonical_hash"],
+                    dna_fingerprint=res.get("dna_fingerprint"),
+                    risk_score=res["risk_score"],
+                    risk_category=res["risk_category"],
+                    detection_method=res["detection_method"],
+                    model_version=res["model_version"],
+                    model_probability=res["model_probability"],
+                    heuristic_score=res["heuristic_score"],
+                    retained=True,
+                    created_at=now - timedelta(days=days_ago, hours=2, minutes=15)
+                )
+                scan_record.findings = res["findings"]
+                scan_record.explainability = res["explainability"]
+                scan_record.recommendations = res["recommendations"]
+                scan_record.scan_metadata = res.get("metadata", {})
+                db.session.add(scan_record)
+        else:
+            print("Baseline scans already present; skipping duplicate scan seeding.")
 
         db.session.commit()
         print("Database Seeding Completed Successfully!")
