@@ -1,19 +1,28 @@
 // In production builds, set VITE_API_URL to your deployed backend URL
-// e.g. https://cybershield-backend.onrender.com/api
+// e.g. https://your-render-service.onrender.com/api
 // For local dev, falls back to /api (proxied by Vite to localhost:5000)
-const API_BASE = import.meta.env.VITE_API_URL || '/api';
+const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
 
 async function handleResponse(res) {
+  const contentType = res.headers.get('content-type') || '';
+
   if (!res.ok) {
     let errorMsg = `HTTP Error ${res.status}`;
-    try {
-      const errData = await res.json();
-      errorMsg = errData.message || errData.error || errorMsg;
-    } catch {
-      // ignore
+    if (contentType.includes('application/json')) {
+      try {
+        const errData = await res.json();
+        errorMsg = errData.message || errData.error || errorMsg;
+      } catch {
+        // ignore JSON parse errors
+      }
     }
     throw new Error(errorMsg);
   }
+
+  if (!contentType.includes('application/json')) {
+    throw new Error('Backend API is unavailable (expected JSON response).');
+  }
+
   return res.json();
 }
 

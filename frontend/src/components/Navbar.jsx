@@ -84,7 +84,7 @@ export default function Navbar() {
               }`} />
               <span className="text-slate-400">
                 {backendHealthy === true ? 'API Operational' :
-                 backendHealthy === false ? 'API Degraded' : 'Checking API...'}
+                 backendHealthy === false ? 'API Offline' : 'Checking API...'}
               </span>
             </div>
           </div>
